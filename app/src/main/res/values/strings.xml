@@ -4,6 +4,7 @@
     <string name="ttm_dual_hint">Collected notes, items and current character biographies on the other display. The notebook uses the current game state.</string>
     <string name="dual_screen_hint">Party status and inventory on the other display. This setting is saved for this game.</string>
     <string name="ef_dual_hint">Your character on the other display: portrait, HP/MP, energy, effects and gear, with the time, weather and gold. The sky follows the time of day and the season. The item menu can be used from the lower screen through the game\'s own actions.</string>
+    <string name="dr_dual_hint">Dialogue history and party status on the other display. Every line appears with its speaker and portrait, so you can read back without opening the backlog. The party tab shows HP/MP, states and gear, the reserve and the other parties. Battle switches to the party by itself. Menus and battle commands stay on the main screen.</string>
     <string name="fh_dual_hint">Party status on the other display: portraits, body and mind, lost limbs, conditions such as hunger, fear or bleeding, and equipment. Menus and battle stay on the main screen.</string>
     <string name="dual_screen_no_display">No second display is available. The setting is remembered; the normal interface remains usable.</string>
     <string name="dual_screen_badge">Dual-screen interface enabled</string>
@@ -17,7 +18,6 @@
     <string name="tagline">Play RPG Maker games on Android!</string>
     <string name="library_hint">Open an original game folder: RPG Maker MV/MZ (index.html or www) or XP/VX/VX Ace (Game.ini). Your game files stay in place.</string>
     <string name="indexing">Indexing files…</string>
-    <string name="add_game">＋  Add game folder</string>
     <string name="controllers_button">Controllers · mapping and test</string>
     <string name="empty_library">Your library is empty. Copy the entire game folder to your device, then select it using the button above.</string>
     <string name="library_footer">PadPort %1$s\nSaves are stored in the app. Export and import are available in the in-game app menu.</string>
@@ -42,7 +42,6 @@
     <string name="cleanup_done">Deleted %1$d files, freed %2$s</string>
     <string name="cleanup_failed">%1$d files could not be deleted: %2$s</string>
     <string name="open_game_error">Unable to open game</string>
-    <string name="game_details">RPG Maker %1$s  •  separate game saves</string>
     <string name="play">Play</string>
     <string name="game_options">Game options: %1$s</string>
     <string name="ok">OK</string>
@@ -147,4 +146,14 @@
         <item>Select / View</item><item>Start / Menu</item><item>L3</item><item>R3</item>
         <item>D-pad ↑</item><item>D-pad ↓</item><item>D-pad ←</item><item>D-pad →</item><item>Guide</item>
     </string-array>
+    <string name="add_game_short">Add game</string>
+    <string name="continue_playing">Continue</string>
+    <string name="library_heading">Library</string>
+    <string name="tag_two_screens">2 screens</string>
+    <string name="last_played">Played %1$s</string>
+    <string name="play_game">Play %1$s</string>
+    <string name="controller_section_device">Device</string>
+    <string name="controller_section_touch">On-screen controller</string>
+    <string name="controller_section_mapping">Button mapping</string>
+    <string name="last_played_now">Played just now</string>
 </resources>

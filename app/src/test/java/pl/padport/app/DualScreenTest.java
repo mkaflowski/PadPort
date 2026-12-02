@@ -41,6 +41,15 @@ public class DualScreenTest {
         assertTrue(DualScreenProfile.supports(game));assertFalse(DualScreenProfile.enabled(game));
         assertTrue(DualScreenProfile.enabled(game.put("dualScreen",true)));
     }
+    @Test public void demonsRootsGetsItsOwnReadOnlyPanelOnMvOnly() throws Exception{
+        assertEquals(DualScreenProfile.DEMONS_ROOTS,DualScreenProfile.identify(" Demons Roots ","MV"));
+        assertEquals("",DualScreenProfile.identify("Demons Roots","MZ"));
+        assertEquals("",DualScreenProfile.identify("Demons","MV"));
+        assertEquals("demons-roots-panel",DualScreenProfile.panel(DualScreenProfile.DEMONS_ROOTS));
+        JSONObject game=new JSONObject().put("id","dr").put("title","Demons Roots").put("engine","MV");
+        assertTrue(DualScreenProfile.supports(game));assertTrue(DualScreenProfile.shouldOffer(game,false,true));
+        assertFalse(DualScreenProfile.enabled(game));
+    }
     @Test public void preferenceCanBeReloadedWithoutSharedPreferencesCache() throws Exception{
         java.io.File file=new java.io.File(temp.getRoot(),"setting");
         assertNull(DualScreenPreference.read(file));

@@ -234,7 +234,7 @@
         applyGameFonts(data.fonts);
         const waiting = data.mode === 'waiting';
         el('waiting').hidden = !waiting;
-        if (waiting) el('waiting').textContent = text('dual_waiting');
+        if (waiting) el('waiting').textContent = window.PadPortI18n.gameTitle(data);
         updateHud(waiting ? {} : data, previous);
         updateCards(waiting ? {party: []} : data, previous);
         updateInventory(data, previous);

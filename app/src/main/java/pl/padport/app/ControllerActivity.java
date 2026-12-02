@@ -23,14 +23,19 @@ public class ControllerActivity extends LocalizedActivity {
         hub.start();show();
     }
     private void show(){
-        root=Ui.screen(this);root.addView(Ui.title(this,R.string.controller_title));
-        root.addView(Ui.text(this,R.string.controller_subtitle,15,Ui.ACCENT_TEXT));
-        root.addView(new ControllerOutputPanel(this,()->hub.refresh()));
-        root.addView(VirtualControllerSettings.checkbox(this,enabled->{}));
-        root.addView(VirtualControllerSettings.transparencyControl(this));
-        root.addView(Ui.text(this,R.string.virtual_controller_hint,14,Ui.MUTED));
-        root.addView(Ui.text(this,R.string.keyboard_mapping_hint,14,Ui.MUTED));
-        root.addView(Ui.button(this,R.string.open_tester,()->startActivity(new Intent(this,PlayerActivity.class))));
+        root=Ui.screen(this);
+        root.addView(Ui.topBar(this,Ui.screenTitle(this,R.string.controller_title,this::finish)));
+        TextView subtitle=Ui.text(this,R.string.controller_subtitle,14,Ui.META);subtitle.setPadding(0,0,0,0);root.addView(subtitle);
+
+        LinearLayout mode=Ui.card(this);mode.addView(new ControllerOutputPanel(this,()->hub.refresh()));
+        root.addView(Ui.label(this,R.string.control_mode));root.addView(mode);
+
+        LinearLayout touch=Ui.card(this);
+        touch.addView(VirtualControllerSettings.checkbox(this,enabled->{}));
+        touch.addView(VirtualControllerSettings.transparencyControl(this));
+        touch.addView(Ui.text(this,R.string.virtual_controller_hint,13,Ui.META));
+        root.addView(Ui.label(this,R.string.controller_section_touch));root.addView(touch);
+
         List<InputDevice> devices=new ArrayList<>();List<String> labels=new ArrayList<>();
         for(int id:InputDevice.getDeviceIds()){
             InputDevice d=InputDevice.getDevice(id);
@@ -40,12 +45,23 @@ public class ControllerActivity extends LocalizedActivity {
                 devices.add(d);labels.add(d.getName()+"  ["+getString(PadProfile.nativePad(d)?(internal?R.string.device_builtin:R.string.device_gamepad):R.string.device_keyboard)+"]");
             }
         }
-        root.addView(Ui.button(this,R.string.refresh_devices,()->{hub.refresh();show();}));
-        if(devices.isEmpty())root.addView(Ui.text(this,R.string.no_devices,16,Ui.TEXT));
-        Spinner spinner=new Spinner(this);spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));root.addView(spinner);
-        options=Ui.column(this);root.addView(options);
-        status=Ui.text(this,hub.lastEvent,12,Ui.MUTED);status.setTextIsSelectable(true);root.addView(status);
-        root.addView(Ui.button(this,R.string.back,this::finish));
+        LinearLayout device=Ui.card(this);
+        device.addView(Ui.text(this,R.string.keyboard_mapping_hint,13,Ui.META));
+        if(devices.isEmpty())device.addView(Ui.text(this,R.string.no_devices,15,Ui.TEXT));
+        Spinner spinner=new Spinner(this);spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        spinner.setPopupBackgroundDrawable(Ui.background(Ui.RAISED,Ui.dp(this,10)));
+        device.addView(spinner);
+        LinearLayout tools=Ui.row(this);
+        Button tester=Ui.button(this,R.string.open_tester,()->startActivity(new Intent(this,PlayerActivity.class)));
+        Button refresh=Ui.button(this,R.string.refresh_devices,()->{hub.refresh();show();});
+        LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-2,1);tools.addView(tester,half);
+        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,-2,1);second.setMarginStart(Ui.dp(this,8));tools.addView(refresh,second);
+        device.addView(tools);
+        options=Ui.column(this);device.addView(options);
+        root.addView(Ui.label(this,R.string.controller_section_device));root.addView(device);
+
+        status=Ui.text(this,hub.lastEvent,12,Ui.META);status.setTextIsSelectable(true);status.setTypeface(android.graphics.Typeface.MONOSPACE);
+        root.addView(status);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onItemSelected(AdapterView<?> parent,View view,int position,long id){selected=devices.get(position);profile=PadProfile.load(ControllerActivity.this,selected);renderProfile();}
             public void onNothingSelected(AdapterView<?> parent){}
@@ -63,12 +79,15 @@ public class ControllerActivity extends LocalizedActivity {
         invert.setOnCheckedChangeListener((b,value)->{profile.invertRightY=value;save();});
         CheckBox rx=new CheckBox(this);rx.setText(R.string.right_rx_ry);rx.setChecked(profile.rightRxRy);options.addView(rx);
         rx.setOnCheckedChangeListener((b,value)->{profile.rightRxRy=value;save();});
+        options.addView(Ui.label(this,R.string.controller_section_mapping));
         for(int i=0;i<17;i++){
             final int button=i;
             List<String> keys=new ArrayList<>();
             for(var entry:profile.custom.entrySet())if(entry.getValue()==i)keys.add(KeyEvent.keyCodeToString(entry.getKey()));
             String mapped=keys.isEmpty()?getString(R.string.default_mapping):String.join(", ",keys);
-            options.addView(Ui.button(this,getString(R.string.map_button,i,buttonLabels[i],mapped),()->learn(button)));
+            LinearLayout row=Ui.listRow(this,buttonLabels[i],mapped,()->learn(button));
+            row.setContentDescription(getString(R.string.map_button,i,buttonLabels[i],mapped));
+            options.addView(row);
         }
         options.addView(Ui.button(this,R.string.reset_mapping,()->{
             profile=new PadProfile();profile.save(this,selected);hub.refresh();renderProfile();

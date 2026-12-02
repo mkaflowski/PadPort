@@ -23,5 +23,18 @@
         <item name="android:statusBarColor">#1D1C1D</item>
         <item name="android:navigationBarColor">#1D1C1D</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:alertDialogTheme">@style/AppDialog</item>
+    </style>
+    <!-- Dialogs sit one step above the page (#292728, as Ui.RAISED) with a hairline edge.
+         Text buttons use the lighter accent: #D16197 is only 3.6:1 on this surface. -->
+    <style name="AppDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_bg</item>
+        <item name="android:colorBackground">#292728</item>
+        <item name="android:colorAccent">#DE95B8</item>
+        <item name="android:colorControlActivated">#D16197</item>
+        <item name="android:colorControlNormal">#A59CA1</item>
+        <item name="android:colorControlHighlight">#33F6F6F6</item>
+        <item name="android:textColorPrimary">#F6F6F6</item>
+        <item name="android:textColorSecondary">#D2CACE</item>
     </style>
 </resources>

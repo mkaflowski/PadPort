@@ -223,7 +223,8 @@ final class GameHttpServer implements Closeable {
                         + "\n" + new String(asset("game-compat.js"),StandardCharsets.UTF_8)
                         + "\n" + new String(asset("look-outside-dual.js"),StandardCharsets.UTF_8)
                         + "\n" + new String(asset("fear-and-hunger-dual.js"),StandardCharsets.UTF_8)
-                        + "\n" + new String(asset("elderfield-dual.js"),StandardCharsets.UTF_8);
+                        + "\n" + new String(asset("elderfield-dual.js"),StandardCharsets.UTF_8)
+                        + "\n" + new String(asset("demons-roots-dual.js"),StandardCharsets.UTF_8);
                     bytes(out, r, "application/javascript; charset=utf-8", js.getBytes(StandardCharsets.UTF_8));
                     return true;
                 }

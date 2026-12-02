@@ -85,6 +85,38 @@ Pliki: `app/src/main/assets/fear-and-hunger-dual.js`, `fear-and-hunger-panel.htm
 `fear-and-hunger-panel.js`; testy `tests/fear-and-hunger-dual.test.cjs`
 (`FEAR_AND_HUNGER_GAME` sprawdza bazę prawdziwej gry).
 
+### Demons Roots — MV (dialogi i drużyna, tylko podgląd)
+
+- Rozpoznanie: silnik MV i tytuł „Demons Roots”. Gra potrzebuje też poprawki
+  zgodności `Saba_SimpleScenario` w `game-compat.js` (bez niej sceny fabularne są
+  pomijane, więc nie ma czego pokazywać).
+- Zakładka **Dialogi**: historia z `Saba.BackLog.$gameBackLog.logList` (plugin gry,
+  do 100 wpisów; panel pokazuje ostatnie 80). Kto mówi, ustalamy przy `addLog`:
+  twarz z okna wiadomości ma pierwszeństwo, inaczej twarz aktora z
+  `$gameTemp.tachieActorId` — ale tylko gdy imię w logu zgadza się z imieniem aktora
+  (NPC nie dostaje cudzego portretu). Bez portretu: pierwsza litera imienia na kolorze
+  wyliczonym z imienia. Kody `\N[n]`, `\C[n]` itd. przez `convertEscapeCharacters`;
+  linie łamane ręcznie (kończące się spacją) są sklejane. Wpis wyświetlany teraz
+  w grze jest wyróżniony; kolejne kwestie tej samej osoby są grupowane.
+- Wpisy powstałe przed startem gry (`Scene_Boot`, `Scene_Title`, `Scene_Gameover`)
+  są ukrywane — także wtedy, gdy panel jest wyłączony.
+- Zakładka **Drużyna**: karty `battleMembers` (portret z `faceName/faceIndex`, poziom,
+  HP/MP, stany z ikoną, wyposażenie), rezerwa jako chipy, inne drużyny z pluginu
+  ParallelParty (`$gameSystem._parties`). Drżenie karty przy spadku HP w tej samej
+  walce. W walce panel sam przechodzi na Drużynę i wraca do Dialogów po walce,
+  chyba że użytkownik sam wybrał zakładkę.
+- Nagłówek: tytuł z `$dataSystem`, nazwa mapy i złoto (format liczby wg języka panelu;
+  język panelu jak w aplikacji — angielski domyślnie, polski przy polskim Androidzie).
+  Font gry (`fonts/Amarante-Regular.ttf`) dla treści, systemowy dla interfejsu.
+- NPC bez okienka z imieniem mają imię w pierwszej linii tekstu („Girl:”); panel
+  traktuje je jak mówcę (bez cudzego portretu).
+- Dopóki nie ma kwestii ani drużyny, panel pokazuje sam wyśrodkowany tytuł gry.
+- Adapter ignoruje polecenia z panelu; panel ich nie wysyła.
+
+Pliki: `app/src/main/assets/demons-roots-dual.js`, `demons-roots-panel.html`,
+`demons-roots-panel.js`; testy `tests/demons-roots-dual.test.cjs`
+(`DEMONS_ROOTS_GAME` sprawdza dane prawdziwej gry).
+
 ### Welcome to Elderfield — MZ (karta, HUD, menu przedmiotów)
 
 - Rozpoznanie: MZ i tytuł „Welcome to Elderfield”; ta sama gra ma profil

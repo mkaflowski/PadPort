@@ -6,7 +6,7 @@ Opis dla graczy: [README.md](README.md). Tutaj: architektura, historia zmian, bu
 Androidowy launcher oryginalnych folderów **RPG Maker MV/MZ**, z natywnym
 wejściem gamepada: Bluetooth, USB i kontrolery wbudowane w handheldy.
 
-**APK:** `dist/PadPort-0.6.1-debug.apk`  
+**APK:** `dist/PadPort-1.0-debug.apk`  
 **Instrukcja użytkownika:** `HOW-TO-RUN.txt` / `JAK-URUCHOMIC.txt`
 
 **Dodawanie profili drugiego ekranu:** [DUAL_SCREEN.md](DUAL_SCREEN.md)
@@ -87,7 +87,23 @@ zawsze 64-bitowy. Różnice względem WebView:
   debug), w logu: `GeckoRuntime: Adding debug configuration from: ...`.
   Sprawdzone na AYN Thor: muzyka gra, zero blokad `AudioContext`.
   Odpowiednik w WebView: `setMediaPlaybackRequiresUserGesture(false)`.
+- **Filmy rysowane na canvasie:** pluginy filmów RPG Makera (np. MoviePicture
+  poza NW.js) rysują `<video>` przez `drawImage`. Wideo dekodowane przez
+  Androidowy MediaCodec trafia na powierzchnię GPU, którą canvas odczytuje jako
+  czarną — Demons Roots pokazywał 33 s czarnego ekranu w czasie filmu otwierającego.
+  Ten sam plik konfiguracyjny ustawia `media.android-media-codec.preferred: false`:
+  najpierw własne dekodery Gecko (VP8/VP9/AV1, Vorbis/Opus), MediaCodec zostaje
+  dla H.264 itp. Sprawdzone na AYN Thor: film widoczny.
 - Tester kontrolera (bez gry) nadal działa tylko w `PlayerActivity`.
+
+## Zmiany w 1.0
+
+- Nowy wygląd aplikacji: biblioteka z kartą „Kontynuuj” i siatką gier, ekran
+  kontrolera w sekcjach, okna dialogowe w kolorach aplikacji, stany fokusu dla pada.
+- Demons Roots: poprawka `Saba_SimpleScenario`, panel dwuekranowy (dialogi i drużyna),
+  filmy widoczne w GeckoView.
+- Drugi ekran przed startem gry (i gdy panel nie ma jeszcze danych) pokazuje
+  wyśrodkowany tytuł gry zamiast „Waiting for game”.
 
 ## Bieżące zmiany w kodzie — bez nowego APK
 
@@ -268,8 +284,8 @@ zawsze 64-bitowy. Różnice względem WebView:
   obsługuje ich brak; komunikat Greenworks w logu nie blokuje uruchomienia.
 
 Aplikacja nie uruchamia Windows EXE ani dowolnych natywnych modułów Node.
-Opcjonalny panel drugiego ekranu ma dedykowane profile dla Look Outside, To the Moon
-i Fear & Hunger.
+Opcjonalny panel drugiego ekranu ma dedykowane profile dla Look Outside, To the Moon,
+Fear & Hunger, Welcome to Elderfield i Demons Roots.
 Zgodność konkretnych rozbudowanych pluginów musi być sprawdzana per gra.
 
 ### Opcja 60 Hz (`DisplayRate.java`)
@@ -296,6 +312,25 @@ pojawiło. Po usunięciu indeks jest skanowany ponownie.
 
 ### Zgodność gier (`GameCompat.java`, `assets/game-compat.js`)
 
+- **Pluginy czytające `process` przy ładowaniu (każda gra MV/MZ):** PadPort nie
+  definiuje `process`, żeby `Utils.isNwjs()` zostało `false` (zapisy w pamięci
+  przeglądarki). `Saba_SimpleScenario` (popularny w japońskich grach MV) już przy
+  ładowaniu liczy ścieżki debug z `process.mainModule.filename` bez sprawdzenia
+  NW.js, więc rzucał `ReferenceError`, nie rejestrował komendy `Scenario` ani nie
+  wczytywał `data/Scenario.json` — wszystkie scenki fabularne były po cichu
+  pomijane. **Demons Roots** (MV): 351 komend `Scenario` w 19 plikach danych,
+  prolog przeskakiwał od razu dalej. `game-compat.js` przejmuje setter `$plugins`
+  (plugins.js ustawia go po `rpg_managers.js`, przed `PluginManager.setup`)
+  i opakowuje `PluginManager.loadScript`: plugin z listy `PROCESS_PLUGINS` jest
+  pobierany synchronicznie i uruchamiany jako jeden skrypt `blob:` z atrapą
+  `process` (`mainModule.filename`, `platform: 'android'`) w pierwszej linii.
+  Zdarzenie `load`/`error` tego skryptu usuwa atrapę, zanim ruszy następny plugin,
+  więc reszta gry nadal widzi tryb przeglądarkowy. Brak pliku = oryginalny loader
+  (zwykły błąd ładowania). Działa w WebView i GeckoView, także z `nodeShim: false`.
+  Testy: `tests/game-compat.test.cjs` (z `DEMONS_ROOTS_GAME` także założenia na
+  prawdziwych plikach gry). Sprawdzone na AYN Thor (błąd przed poprawką)
+  i w desktopowym Edge na plikach gry: 981 scenariuszy, prolog `00main_00`
+  odgrywany, zero nieobsłużonych błędów. Na Thorze z nowym APK — jeszcze nie.
 - **FOSSIL (każda gra MZ):** gdy FOSSIL jest pierwszym włączonym pluginem,
   pod NW.js zapisuje `FOSSILindex.html` (`index.html` z `js/main.js` →
   `js/plugins/FOSSIL.js`) i przeładowuje stronę. PadPort nie zapisuje plików
@@ -410,6 +445,7 @@ node --test tests/companion-panels.test.cjs
 node --test tests/fear-and-hunger-dual.test.cjs
 node --test tests/game-compat.test.cjs
 node --test tests/elderfield-dual.test.cjs
+node --test tests/demons-roots-dual.test.cjs
 ruby tests/ttm-dual-test.rb
 python -m unittest discover -s tests -p "test_*.py"
 .\gradlew.bat testDebugUnitTest

@@ -64,7 +64,8 @@ final class GameWebClient extends WebViewClient {
                     new String(asset("game-compat.js"),StandardCharsets.UTF_8)+"\n"+
                     new String(asset("look-outside-dual.js"),StandardCharsets.UTF_8)+"\n"+
                     new String(asset("fear-and-hunger-dual.js"),StandardCharsets.UTF_8)+"\n"+
-                    new String(asset("elderfield-dual.js"),StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
+                    new String(asset("elderfield-dual.js"),StandardCharsets.UTF_8)+"\n"+
+                    new String(asset("demons-roots-dual.js"),StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
             }
             if(path.equals("index.html")) {
                 byte[] html=source==null?asset("diagnostics.html"):source.read(path,4*1024*1024);

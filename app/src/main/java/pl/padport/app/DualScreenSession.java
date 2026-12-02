@@ -17,6 +17,7 @@ final class DualScreenSession implements DisplayManager.DisplayListener,AutoClos
     private final Activity activity;
     private final String gameId;
     private final String page;
+    private final String title;
     private final GameSource source;
     private final DisplayManager manager;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -36,6 +37,7 @@ final class DualScreenSession implements DisplayManager.DisplayListener,AutoClos
         JSONObject game=Library.get(activity,gameId);
         String profile=game==null?"":DualScreenProfile.identify(game.optString("title"),game.optString("engine"));
         page=DualScreenProfile.panel(profile);
+        title=game==null?"":game.optString("title");
         manager=(DisplayManager)activity.getSystemService(Activity.DISPLAY_SERVICE);
         manager.registerDisplayListener(this,main);
     }
@@ -108,7 +110,8 @@ final class DualScreenSession implements DisplayManager.DisplayListener,AutoClos
                         byte[] data=GameSource.readBounded(in,1024*1024);
                         if("ui-strings.js".equals(name)){
                             String config="window.__PADPORT_CONFIG__={language:"+JSONObject.quote(AppLanguage.code(activity))+
-                                ",logoUrl:"+JSONObject.quote("look-outside-panel".equals(page)?LOOK_OUTSIDE_LOGO:"")+"};\n";
+                                ",logoUrl:"+JSONObject.quote("look-outside-panel".equals(page)?LOOK_OUTSIDE_LOGO:"")+
+                                ",title:"+JSONObject.quote(title)+"};\n";
                             data=(config+new String(data,StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
                         }
                         return new WebResourceResponse(name.endsWith("html")?"text/html":"application/javascript","utf-8",new ByteArrayInputStream(data));

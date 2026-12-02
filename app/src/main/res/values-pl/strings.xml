@@ -4,6 +4,7 @@
     <string name="ttm_dual_hint">Zebrane notatki, przedmioty i biogramy aktualnych postaci na drugim ekranie. Notatnik korzysta z bieżącego stanu gry.</string>
     <string name="dual_screen_hint">Stan drużyny i ekwipunek na drugim ekranie. Ustawienie jest zapamiętywane dla tej gry.</string>
     <string name="ef_dual_hint">Twoja postać na drugim ekranie: portret, HP/MP, energia, efekty i wyposażenie, a do tego godzina, pogoda i złoto. Niebo zmienia się z porą dnia i roku. Z dolnego ekranu można też korzystać z menu przedmiotów, przez akcje samej gry.</string>
+    <string name="dr_dual_hint">Historia dialogów i stan drużyny na drugim ekranie. Każda kwestia pojawia się z mówcą i portretem, więc można do niej wrócić bez otwierania historii w grze. Zakładka drużyny pokazuje HP/MP, stany i wyposażenie, rezerwę oraz pozostałe drużyny. W walce panel sam przełącza się na drużynę. Menu i komendy walki zostają na głównym ekranie.</string>
     <string name="fh_dual_hint">Stan drużyny na drugim ekranie: portrety, ciało i umysł, utracone kończyny, stany takie jak głód, strach czy krwawienie oraz wyposażenie. Menu i walka zostają na głównym ekranie.</string>
     <string name="dual_screen_no_display">Drugi ekran jest niedostępny. Ustawienie zostaje zapamiętane; zwykły interfejs nadal działa.</string>
     <string name="dual_screen_badge">Włączony interfejs dwuekranowy</string>
@@ -12,10 +13,9 @@
     <string name="dual_screen_enable">Włącz</string>
     <string name="dual_screen_not_now">Nie teraz</string>
     <string name="ui_language">pl</string>
-    <string name="tagline">Graj w gry z RPG Magera na Androidzie!</string>
+    <string name="tagline">Graj w gry z RPG Makera na Androidzie!</string>
     <string name="library_hint">Otwórz oryginalny folder gry: RPG Maker MV/MZ (index.html albo www) lub XP/VX/VX Ace (Game.ini). Pliki gry pozostają na swoim miejscu.</string>
     <string name="indexing">Indeksuję pliki…</string>
-    <string name="add_game">＋  Dodaj folder gry</string>
     <string name="controllers_button">Kontrolery · mapowanie i test</string>
     <string name="empty_library">Biblioteka jest pusta. Skopiuj cały folder gry na urządzenie, a potem wskaż go przyciskiem powyżej.</string>
     <string name="library_footer">PadPort %1$s\nZapisy są w danych aplikacji. Ich eksport/import znajdziesz w menu podczas gry.</string>
@@ -40,7 +40,6 @@
     <string name="cleanup_done">Usunięto pliki: %1$d, zwolniono %2$s</string>
     <string name="cleanup_failed">Nie udało się usunąć plików: %1$d (%2$s)</string>
     <string name="open_game_error">Nie można otworzyć gry</string>
-    <string name="game_details">RPG Maker %1$s  •  osobne zapisy gry</string>
     <string name="play">Graj</string>
     <string name="game_options">Opcje gry: %1$s</string>
     <string name="ok">OK</string>
@@ -145,4 +144,14 @@
         <item>Select / View</item><item>Start / Menu</item><item>L3</item><item>R3</item>
         <item>Krzyżak ↑</item><item>Krzyżak ↓</item><item>Krzyżak ←</item><item>Krzyżak →</item><item>Guide</item>
     </string-array>
+    <string name="add_game_short">Dodaj grę</string>
+    <string name="continue_playing">Kontynuuj</string>
+    <string name="library_heading">Biblioteka</string>
+    <string name="tag_two_screens">2 ekrany</string>
+    <string name="last_played">Grane %1$s</string>
+    <string name="play_game">Graj: %1$s</string>
+    <string name="controller_section_device">Urządzenie</string>
+    <string name="controller_section_touch">Kontroler ekranowy</string>
+    <string name="controller_section_mapping">Mapowanie przycisków</string>
+    <string name="last_played_now">Grane przed chwilą</string>
 </resources>

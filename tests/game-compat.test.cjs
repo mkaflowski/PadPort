@@ -20,13 +20,30 @@ function setup(config={},files={}) {
         getResponseHeader(){return null;}
     }
     const fetch=async url=>{requests.push('GET '+url);const d=find(url);return {ok:d!=null,status:d==null?404:200,text:async()=>String(d)};};
-    const sandbox={console,URL,setTimeout,XMLHttpRequest,fetch,document:{baseURI:'https://g1.padport.local/index.html'},
+    // Minimal script loading: blob: and game scripts run in insertion order, then fire load/error.
+    const blobs=new Map(),scripts=[],errors=[];
+    class SandboxURL extends URL {
+        static createObjectURL(blob){const id='blob:https://g1.padport.local/'+blobs.size;blobs.set(id,blob.parts.join(''));return id;}
+        static revokeObjectURL(id){blobs.delete(id);}
+    }
+    class Blob { constructor(parts){this.parts=parts;} }
+    const document={baseURI:'https://g1.padport.local/index.html',
+        createElement:()=>{const listeners={};return {listeners,addEventListener(t,fn){(listeners[t]=listeners[t]||[]).push(fn);}};},
+        body:{appendChild(script){
+            scripts.push(script.src);
+            const code=blobs.has(script.src)?blobs.get(script.src):find(script.src);
+            const fire=type=>{const event={type,target:script};for(const fn of script.listeners[type]||[])fn(event);if(script['on'+type])script['on'+type](event);};
+            if(code==null)return fire('error');
+            try{vm.runInContext(String(code),sandbox,{filename:script.src});}catch(e){errors.push(e);}
+            fire('load');
+        }}};
+    const sandbox={console,URL:SandboxURL,Blob,setTimeout,XMLHttpRequest,fetch,document,location:{pathname:'/index.html'},
         performance:{now:()=>1},navigator:{},localStorage:{length:0,key(){},getItem(){return null},setItem(){},removeItem(){}},
         __PADPORT_CONFIG__:{title:'Welcome to Elderfield',engine:'MZ',language:'en',...config},
         PadPortHost:{snapshot:()=>JSON.stringify({revision:1,pads:[]}),log:m=>logs.push(m)},
         requestAnimationFrame(){},addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);},dispatchEvent(){}};
     sandbox.window=sandbox;vm.createContext(sandbox);vm.runInContext(source,sandbox);
-    return {sandbox,requests,logs,fire:type=>(listeners.get(type)||[]).forEach(fn=>fn({type})),run:code=>vm.runInContext(code,sandbox)};
+    return {sandbox,requests,logs,scripts,errors,blobs,fire:type=>(listeners.get(type)||[]).forEach(fn=>fn({type})),run:code=>vm.runInContext(code,sandbox)};
 }
 const elderfield=(files={},tables=Object.keys(files).filter(f=>/^tables\//i.test(f)))=>
     setup({compat:'welcome-to-elderfield',nodeShim:false,tables},files);
@@ -82,6 +99,69 @@ test('music player song check works without Node; other scenes are untouched',()
     assert.equal(t.run(`SceneManager._scene.isSongFileExists('media/player/99.ogg')`),false);
     t.run(`SceneManager._scene.isSongFileExists('media/player/7.ogg')`);
     assert.equal(t.requests.filter(r=>r.endsWith('media/player/7.ogg')).length,1,'probe is cached');
+});
+
+// Saba_SimpleScenario (any MV game): process.mainModule.filename is read at load time, unguarded.
+// The PluginManager below is the MV 1.6 loader (rpg_managers.js), the plugin mimics Saba's load-time code.
+const MV_PLUGIN_MANAGER=`function PluginManager(){}
+  PluginManager._path='js/plugins/';PluginManager._scripts=[];PluginManager._errorUrls=[];
+  PluginManager.setup=function(plugins){plugins.forEach(function(p){if(p.status&&this._scripts.indexOf(p.name)<0){this.loadScript(p.name+'.js');this._scripts.push(p.name);}},this);};
+  PluginManager.loadScript=function(name){var url=this._path+name;var s=document.createElement('script');s.type='text/javascript';s.src=url;s.async=false;s.onerror=this.onError.bind(this);s._url=url;document.body.appendChild(s);};
+  PluginManager.onError=function(e){this._errorUrls.push(e.target._url);};
+  var Utils={isNwjs:function(){return typeof require==='function'&&typeof process==='object';}};`;
+const SABA=`var Saba;(function(Saba){var S;(function(S){
+  if(Utils.isNwjs()){var fs=require('fs');var path=require('path');}
+  S.SCENARIO_PATH=decodeURIComponent(process.mainModule.filename.replace(/(\\/www|)\\/[^\\/]*$/,'/../www/scenario/'));
+  S.nwjsWhileLoading=Utils.isNwjs();S.fs=typeof fs;
+})(S=Saba.SimpleScenario||(Saba.SimpleScenario={}));})(Saba||(Saba={}));`;
+const PLUGIN_FILES={'js/plugins/Before.js':'var before=typeof process;','js/plugins/Saba_SimpleScenario.js':SABA,
+    'js/plugins/After.js':'var after=typeof process, afterNwjs=Utils.isNwjs();'};
+const PLUGINS=`$plugins=[{name:'Before',status:true},{name:'Saba_SimpleScenario',status:true},{name:'After',status:true}];`;
+test('Saba_SimpleScenario loads with a process stub that only its own script sees',()=>{
+    const t=setup({title:'Demons Roots',engine:'MV'},PLUGIN_FILES);
+    t.run(MV_PLUGIN_MANAGER);t.run(PLUGINS);t.run('PluginManager.setup($plugins)');
+    assert.deepEqual(t.errors,[]);
+    assert.equal(t.run('Saba.SimpleScenario.SCENARIO_PATH'),'/../www/scenario/');
+    assert.equal(t.run('Saba.SimpleScenario.nwjsWhileLoading'),true);
+    assert.equal(t.run('Saba.SimpleScenario.fs'),'object','read-only fs shim while loading');
+    assert.equal(t.run('before'),'undefined');assert.equal(t.run('after'),'undefined');
+    assert.equal(t.run('afterNwjs'),false,'browser storage mode for every other plugin');
+    assert.equal(t.run('typeof process'),'undefined');
+    assert.equal(t.scripts.length,3);assert.match(t.scripts[1],/^blob:/);
+    assert.equal(t.blobs.size,0,'blob URL revoked');
+    assert.equal(t.run('PluginManager._errorUrls.length'),0);
+    assert.equal(t.run('$plugins.length'),3,'$plugins still readable by main.js');
+});
+test('without the stub the same plugin fails to load (the bug this fixes)',()=>{
+    const t=setup({title:'Demons Roots',engine:'MV'},PLUGIN_FILES);
+    t.run(MV_PLUGIN_MANAGER);t.run('PluginManager.setup('+PLUGINS.slice('$plugins='.length,-1)+')');
+    assert.equal(t.errors.length,1);assert.match(String(t.errors[0]),/process is not defined/);
+    assert.equal(t.run('typeof Saba.SimpleScenario.SCENARIO_PATH'),'undefined','plugin stopped at the process read');
+});
+test('a throwing listed plugin still drops the stub; a missing one reports the original URL',()=>{
+    const t=setup({title:'X',engine:'MV'},{'js/plugins/Saba_SimpleScenario.js':'throw new Error("boom")'});
+    t.run(MV_PLUGIN_MANAGER);t.run(`$plugins=[{name:'Saba_SimpleScenario',status:true}];PluginManager.setup($plugins)`);
+    assert.equal(t.errors.length,1);assert.equal(t.run('typeof process'),'undefined');
+    const m=setup({title:'X',engine:'MV'},{});
+    m.run(MV_PLUGIN_MANAGER);m.run(`$plugins=[{name:'Saba_SimpleScenario',status:true}];PluginManager.setup($plugins)`);
+    assert.deepEqual([...m.run('PluginManager._errorUrls')],['js/plugins/Saba_SimpleScenario.js']);
+    assert.equal(m.run('typeof process'),'undefined');
+});
+test('Elderfield profile (no require shim) also gets the plugin loader fix',()=>{
+    const t=elderfield(PLUGIN_FILES);
+    t.run(MV_PLUGIN_MANAGER);t.run(PLUGINS);t.run('PluginManager.setup($plugins)');
+    assert.deepEqual(t.errors,[]);assert.equal(t.run('Saba.SimpleScenario.fs'),'undefined');
+    assert.equal(t.run('typeof process'),'undefined');
+});
+
+const DEMONS_ROOTS=process.env.DEMONS_ROOTS_GAME;
+test('real Demons Roots: Saba_SimpleScenario is enabled, reads process at load time and drives the story',{skip:!DEMONS_ROOTS},()=>{
+    const www=fs.existsSync(path.join(DEMONS_ROOTS,'www'))?path.join(DEMONS_ROOTS,'www'):DEMONS_ROOTS;
+    const saba=fs.readFileSync(path.join(www,'js/plugins/Saba_SimpleScenario.js'),'utf8');
+    assert.match(saba,/^var Saba;/,'no "use strict" prologue before the stub line');
+    assert.ok(saba.indexOf('process.mainModule.filename')<saba.indexOf("DataManager.loadDataFile('$dataScenraio'"));
+    assert.match(fs.readFileSync(path.join(www,'js/plugins.js'),'utf8'),/"name":"Saba_SimpleScenario","status":true/);
+    assert.ok(fs.existsSync(path.join(www,'data/Scenario.json')));
 });
 
 const real=f=>fs.readFileSync(path.join(GAME,f),'utf8');

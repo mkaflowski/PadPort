@@ -49,26 +49,66 @@ public class MainActivity extends LocalizedActivity {
         if(artworkObserver!=null&&artworkObserver.isAlive())artworkObserver.removeOnScrollChangedListener(artworkScroll);
         generation++;for(GameCard card:cards)card.releaseArtwork();cards.clear();
         root=Ui.screen(this);
-        root.addView(Ui.title(this,R.string.app_name));
-        root.addView(Ui.text(this,R.string.tagline,16,Ui.ACCENT_TEXT));
-        root.addView(Ui.text(this,R.string.library_hint,14,Ui.MUTED));
-        Button add=Ui.button(this,scanning?R.string.indexing:R.string.add_game,()->{
-            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-            startActivityForResult(i,FOLDER);
-        });add.setEnabled(!scanning);root.addView(add);
-        root.addView(Ui.button(this,R.string.controllers_button,()->startActivity(new Intent(this,ControllerActivity.class))));
+        Button add=Ui.primaryButton(this,getString(scanning?R.string.indexing:R.string.add_game_short),R.drawable.ic_add,this::pickFolder);
+        add.setEnabled(!scanning);
+        ImageButton controllers=Ui.iconButton(this,R.drawable.ic_gamepad,getString(R.string.controllers_button),
+            ()->startActivity(new Intent(this,ControllerActivity.class)));
+        root.addView(Ui.topBar(this,Ui.wordmark(this),controllers,add));
         List<JSONObject> games=Library.all(this);
-        if(games.isEmpty()) root.addView(Ui.text(this,R.string.empty_library,15,Ui.MUTED));
-        for(JSONObject game:games) {
-            // Engine is read at launch time, so a change in the ⋮ menu applies to the next Play.
-            GameCard card=new GameCard(this,game,()->launchGame(game,GameEngine.player(this,game)),()->gameOptions(game));
-            cards.add(card);root.addView(card);
+        int width=getResources().getConfiguration().screenWidthDp-44;
+        boolean wide=width>=560;
+        if(games.isEmpty())root.addView(emptyLibrary());
+        int first=0;
+        if(!games.isEmpty()&&games.get(0).optLong("lastPlayed",0)>0){
+            // The last played game gets the big card; the rest of the library follows as a grid.
+            root.addView(Ui.label(this,R.string.continue_playing));
+            root.addView(card(games.get(0),GameCard.Style.HERO,wide),new LinearLayout.LayoutParams(-1,-2));
+            first=1;
         }
-        root.addView(Ui.text(this,getString(R.string.library_footer,"0.6.1"),12,Ui.MUTED));
+        if(games.size()>first){
+            root.addView(Ui.label(this,R.string.library_heading));
+            // Columns from the width: one on narrow phones, two on most phones, up to four on wide screens.
+            int gap=Ui.dp(this,10),columns=Math.max(1,Math.min(4,(width+10)/(170+10)));
+            LinearLayout line=null;
+            for(int i=first;i<games.size();i++){
+                int slot=(i-first)%columns;
+                if(slot==0){
+                    line=Ui.row(this);line.setGravity(android.view.Gravity.TOP);line.setBaselineAligned(false);
+                    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=gap;root.addView(line,rp);
+                }
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);if(slot>0)cp.setMarginStart(gap);
+                line.addView(card(games.get(i),GameCard.Style.TILE,wide),cp);
+            }
+            // Keep the last row's tiles the same width as the others.
+            int rest=(games.size()-first)%columns;
+            for(int i=rest;rest>0&&i<columns;i++){
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,1,1);cp.setMarginStart(gap);line.addView(Ui.space(this),cp);
+            }
+        }
+        TextView footer=Ui.text(this,getString(R.string.library_footer,"1.0"),12,Ui.META);footer.setPadding(0,Ui.dp(this,20),0,0);
+        root.addView(footer);
         artworkObserver=root.getViewTreeObserver();artworkObserver.addOnScrollChangedListener(artworkScroll);
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->loadVisibleArtwork());
         root.post(this::loadVisibleArtwork);
+    }
+    private GameCard card(JSONObject game,GameCard.Style style,boolean wide){
+        // Engine is read at launch time, so a change in the ⋮ menu applies to the next Play.
+        GameCard card=new GameCard(this,game,style,wide,()->launchGame(game,GameEngine.player(this,game)),()->gameOptions(game));
+        cards.add(card);return card;
+    }
+    private LinearLayout emptyLibrary(){
+        LinearLayout box=Ui.card(this);
+        LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)box.getLayoutParams();p.topMargin=Ui.dp(this,20);
+        box.setPadding(Ui.dp(this,20),Ui.dp(this,18),Ui.dp(this,20),Ui.dp(this,20));
+        TextView head=Ui.text(this,R.string.tagline,20,Ui.TEXT);head.setTypeface(Ui.medium());box.addView(head);
+        box.addView(Ui.text(this,R.string.empty_library,15,Ui.MUTED));
+        box.addView(Ui.text(this,R.string.library_hint,13,Ui.META));
+        return box;
+    }
+    private void pickFolder(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        startActivityForResult(i,FOLDER);
     }
     private void launchGame(JSONObject game,Class<?> player){
         String id=game.optString("id");
@@ -82,12 +122,10 @@ public class MainActivity extends LocalizedActivity {
             if(!card.visible()){card.releaseArtwork();continue;}
             if(card.loading||card.finished)continue;
             card.loading=true;int current=generation;
-            int width=card.getWidth(),height=card.getHeight();
             worker.execute(()->{
                 Bitmap loaded=null;
                 try{
                     loaded=ArtworkStore.load(getApplicationContext(),card.game);
-                    loaded=ArtworkEffects.prepare(getApplicationContext(),loaded,width,height);
                 }
                 catch(Exception e){Log.w("PadPort","Unable to load artwork: "+card.game.optString("title"),e);}
                 Bitmap image=loaded;

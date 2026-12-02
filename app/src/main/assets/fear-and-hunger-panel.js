@@ -123,7 +123,8 @@
         if (data.title && el('gameTitle').textContent !== data.title) el('gameTitle').textContent = data.title;
         const waiting = data.mode === 'waiting';
         el('waiting').hidden = !waiting;
-        if (waiting) el('waiting').textContent = text('dual_waiting');
+        if (waiting) el('waiting').textContent = window.PadPortI18n.gameTitle(data);
+        document.body?.classList.toggle('waiting', waiting);
         const map = waiting ? '' : data.map || '';
         if (el('mapName').textContent !== map) el('mapName').textContent = map;
         const party = el('party'), seen = new Set();

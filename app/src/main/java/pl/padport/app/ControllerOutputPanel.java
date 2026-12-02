@@ -21,12 +21,12 @@ final class ControllerOutputPanel extends LinearLayout {
     ControllerOutputPanel(Activity activity,Runnable changed){
         super(activity);this.activity=activity;this.changed=changed;setOrientation(VERTICAL);
         config=ControllerOutputSettings.load(activity);
-        addView(Ui.text(activity,R.string.control_mode,18,Ui.TEXT));
+        // Heading ("Control mode") is the section label above the card in ControllerActivity.
         modes=new RadioGroup(activity);
         gamepad=new RadioButton(activity);gamepad.setId(View.generateViewId());gamepad.setText(R.string.control_mode_gamepad);
         keyboard=new RadioButton(activity);keyboard.setId(View.generateViewId());keyboard.setText(R.string.control_mode_keyboard);
         modes.addView(gamepad);modes.addView(keyboard);addView(modes);
-        hint=Ui.text(activity,R.string.keyboard_output_hint,14,Ui.MUTED);addView(hint);
+        hint=Ui.text(activity,R.string.keyboard_output_hint,13,Ui.META);addView(hint);
         edit=Ui.button(activity,R.string.keyboard_bindings,this::showBindings);addView(edit);
         render();
         modes.setOnCheckedChangeListener((group,id)->{

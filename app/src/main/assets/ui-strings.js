@@ -11,6 +11,11 @@
             ttm_empty: 'Nothing collected in this section yet.',
             dual_waiting: 'Waiting for the game…',
             dual_party: 'Party',
+            dr_dialogue: 'Dialogue',
+            dr_log_empty: 'Dialogue lines will appear here as you play.',
+            dr_latest: 'Latest ↓',
+            dr_reserve: 'Reserve',
+            dr_other_parties: 'Other parties',
             dual_choose_target: 'Choose the item target',
             dual_inventory: 'Inventory',
             dual_use: 'Use',
@@ -54,6 +59,11 @@
             ttm_empty: 'Nie ma jeszcze wpisów w tej sekcji.',
             dual_waiting: 'Oczekiwanie na grę…',
             dual_party: 'Drużyna',
+            dr_dialogue: 'Dialogi',
+            dr_log_empty: 'Tu pojawią się kwestie dialogów z gry.',
+            dr_latest: 'Najnowsze ↓',
+            dr_reserve: 'Rezerwa',
+            dr_other_parties: 'Pozostałe drużyny',
             dual_choose_target: 'Wybierz cel przedmiotu',
             dual_inventory: 'Ekwipunek',
             dual_use: 'Użyj',
@@ -92,5 +102,7 @@
     const language = (window.__PADPORT_CONFIG__ || {}).language === 'pl' ? 'pl' : 'en';
     const text = (key, ...args) => (strings[language][key] || strings.en[key] || key)
         .replace(/\{(\d+)\}/g, (_, index) => String(args[Number(index)] ?? ''));
-    window.PadPortI18n = Object.freeze({language, text, keys: Object.freeze(Object.keys(strings.en))});
+    /** Shown alone, centred, on the second screen until the game is running. */
+    const gameTitle = data => (window.__PADPORT_CONFIG__ || {}).title || (data && data.title) || text('dual_waiting');
+    window.PadPortI18n = Object.freeze({language, text, gameTitle, keys: Object.freeze(Object.keys(strings.en))});
 })();

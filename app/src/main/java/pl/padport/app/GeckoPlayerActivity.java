@@ -207,7 +207,11 @@ public class GeckoPlayerActivity extends LocalizedActivity {
     static final String RUNTIME_CONFIG = "# Written by PadPort on every start - edits are overwritten.\n"
         + "prefs:\n"
         + "  media.autoplay.default: 0\n"
-        + "  media.autoplay.block-webaudio: false\n";
+        + "  media.autoplay.block-webaudio: false\n"
+        // Video decoded by Android's MediaCodec lands in a GPU surface that canvas drawImage reads
+        // back as black; RPG Maker movie plugins (e.g. MoviePicture on mobile) draw <video> that way.
+        // Gecko's own decoders (VP8/VP9/AV1, Vorbis/Opus) first; MediaCodec stays for H.264 and the like.
+        + "  media.android-media-codec.preferred: false\n";
 
     private String writeRuntimeConfig() {
         java.io.File file = new java.io.File(getFilesDir(), "geckoview-config.yaml");

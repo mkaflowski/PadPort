@@ -1,12 +1,83 @@
-/* PadPort: fixes for PC (NW.js) plugin code in specific games. Java (GameCompat) picks the profile.
-   Runs inside bridge.js, before the game's own scripts. */
+/* PadPort: fixes for PC (NW.js) plugin code. Generic plugin fixes run for every game;
+   Java (GameCompat) picks a per-game profile. Runs inside bridge.js, before the game's own scripts. */
 (() => {
     'use strict';
+    if (window.__padportCompatLoaded) return;
+    Object.defineProperty(window, '__padportCompatLoaded', {value: true});
     const config = window.__PADPORT_CONFIG__ || {};
-    if (config.compat !== 'welcome-to-elderfield' || window.PadPortCompat) return;
     const host = window.PadPortHost;
     const log = message => { try { if (host && host.log) host.log('compat: ' + String(message).slice(0, 500)); } catch (_) {} };
     const encodePath = file => String(file).replace(/\\/g, '/').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+
+    // --- Plugins that read process.* unguarded while loading (any game) ----------------------
+    // PadPort keeps browser storage mode, so there is no global process (Utils.isNwjs() stays
+    // false). Saba_SimpleScenario computes its debug paths from process.mainModule.filename at
+    // load time; outside NW.js that throws, the plugin never registers its Scenario command
+    // nor loads data/Scenario.json, and every story event that uses it is skipped silently
+    // (Demons Roots: 351 commands). These plugins are loaded with an NW.js-like process that
+    // exists only while their own script runs: the source is fetched and run as one script,
+    // and the stub is removed by that script's load/error event, before the next plugin runs.
+    const PROCESS_PLUGINS = new Set(['Saba_SimpleScenario']);
+    const pluginName = name => String(name).replace(/\\/g, '/').split('/').pop().replace(/\.js$/i, '');
+    function processStub() {
+        let file = location.pathname;
+        try { file = decodeURIComponent(file); } catch (_) {}
+        return {__padport: true, platform: 'android', env: {}, argv: [], versions: {}, mainModule: {filename: file}};
+    }
+    function loadWithProcess(manager, name, original, args) {
+        const url = typeof manager.makeUrl === 'function' ? manager.makeUrl(name) : (manager._path || 'js/plugins/') + name;
+        let source = null;
+        try {
+            const request = new XMLHttpRequest();
+            request.open('GET', url, false);
+            request.send();
+            if (request.status === 200) source = request.responseText;
+        } catch (e) { log('plugin ' + name + ': ' + e.message); }
+        if (source == null) return original.apply(manager, args);
+        const href = new URL(url, document.baseURI).href;
+        // The stub goes on the source's first line, so error line numbers match the file.
+        // (Listed plugins have no "use strict" prologue, which this prefix would cancel.)
+        const code = 'window.process=' + JSON.stringify(processStub()) + ';' + source + '\n//# sourceURL=' + href + '\n';
+        const blob = URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
+        const script = document.createElement('script');
+        const done = () => {
+            if (window.process && window.process.__padport) delete window.process;
+            URL.revokeObjectURL(blob);
+        };
+        script.type = 'text/javascript';
+        script.src = blob;
+        script.async = false;
+        script._url = url;
+        script.addEventListener('load', done);
+        script.onerror = event => { done(); if (typeof manager.onError === 'function') manager.onError(event); };
+        document.body.appendChild(script);
+        log('plugin ' + pluginName(name) + ' loaded with an NW.js process stub');
+    }
+    function wrapPluginLoader(manager) {
+        if (!manager || typeof manager.loadScript !== 'function' || manager.__padportProcess) return;
+        Object.defineProperty(manager, '__padportProcess', {value: true});
+        const original = manager.loadScript;
+        manager.loadScript = function (name) {
+            if (!PROCESS_PLUGINS.has(pluginName(name))) return original.apply(this, arguments);
+            return loadWithProcess(this, name, original, arguments);
+        };
+    }
+    // plugins.js assigns $plugins after rpg_managers.js defined PluginManager and before
+    // PluginManager.setup($plugins) loads the scripts (MV: main.js, MZ: Main after plugins.js).
+    if (!Object.getOwnPropertyDescriptor(window, '$plugins')) {
+        let plugins;
+        Object.defineProperty(window, '$plugins', {
+            configurable: true, enumerable: true,
+            get: () => plugins,
+            set: value => {
+                plugins = value;
+                try { wrapPluginLoader(typeof PluginManager !== 'undefined' ? PluginManager : null); }
+                catch (e) { log('plugin loader: ' + e.message); }
+            }
+        });
+    }
+
+    if (config.compat !== 'welcome-to-elderfield' || window.PadPortCompat) return;
 
     // --- LookupTableComparison: gift tables (Tables/Gifts/*.csv) -------------------------------
     // Under NW.js it lists Tables/ with fs; in a browser it loads only its "Web Preload Files"
